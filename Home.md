@@ -1,6 +1,6 @@
 # meteor external mongo db [![Build Status](https://travis-ci.org/Crul/meteor-external-mongo-db.svg?branch=master)](https://travis-ci.org/Crul/meteor-external-mongo-db)
 
-external mongo db connector for angular meteor apps
+external / remote mongo db connector for angular meteor apps
 
 ```Batchfile
 meteor add crul:meteor-external-mongo-db
@@ -9,11 +9,12 @@ meteor add crul:meteor-external-mongo-db
 ## quick start
 
 ```javascript
+import { ExternalDbPublisher } from 'meteor/crul:meteor-external-mongo-db';
+
 if (Meteor.isServer) {
-    import { ExternalMongoDb } from 'meteor/crul:meteor-external-mongo-db';
-    let externalMongoDb = new ExternalMongoDb();
-    externalMongoDb.connect('mongodb://127.0.0.1:27017/dbName');
-    externalMongoDb.disconnect('dbName');
+    var externalDbPublisher = new ExternalDbPublisher();
+    externalDbPublisher.connect('mongodb://127.0.0.1:27017/dbName');
+    externalDbPublisher.disconnect('dbName');
 }
 ```
 
@@ -25,12 +26,16 @@ if (Meteor.isServer) {
 
 ## api
 
-this packages exports **ExternalMongoDb** class (server side) which has 2 methods:
-- **connect(dbUrl)**: it publish:
-    - a collection named **'dbName-collections'** with the collections of the remote DB
-    - all the server collections with plain names, find function signature: **find(where, options)**
+this packages exports:
+- **ExternalDbPublisher** class (server side) which has 2 methods:
+    - **connect(dbUrl)**: it publish:
+        - a collection named **'dbName-collections'** with the collections of the remote DB
+        - all the server collections with plain names, find function signature: **find(where, options)**
 
-- disconnect(dbName): not working :( 
+    - *disconnect(dbName)*: not working :( 
+
+- **ExternalDb** class, use: new ExternalDb(dbUrl);
+- **externalDbFactory** instance, use: externalDbFactory.create(dbUrl);
 
 ! because collections are published with plain names, remote DB should have no collection with same name than collections in local DB  
 
@@ -47,7 +52,6 @@ this packages exports **ExternalMongoDb** class (server side) which has 2 method
     ```Batchfile
     meteor create meteorTestApp
     cd meteorTestApp
-    meteor add sesion
     meteor add crul:meteor-external-mongo-db
     ```
 
@@ -55,11 +59,11 @@ this packages exports **ExternalMongoDb** class (server side) which has 2 method
 
     ```javascript
     import { Meteor } from 'meteor/meteor';
-    import { ExternalMongoDb } from 'meteor/crul:meteor-external-mongo-db';
+    import ExternalDbPublisher from 'meteor/crul:meteor-external-mongo-db';
 
     Meteor.startup(() => {
-        var externalMongoDb = new ExternalMongoDb();
-        externalMongoDb.connect('mongodb://127.0.0.1:27017/dbName');
+        var externalDbPublisher = new ExternalDbPublisher();
+        externalDbPublisher.connect('mongodb://127.0.0.1:27017/dbName');
     });
     ```
 
@@ -69,8 +73,8 @@ this packages exports **ExternalMongoDb** class (server side) which has 2 method
     import { Meteor } from 'meteor/meteor';
     import './main.html';
 
-    Meteor.subscribe('umdm-collections');
-    let Collections = new Meteor.Collection('umdm-collections');
+    Meteor.subscribe('dbName-collections');
+    let Collections = new Meteor.Collection('dbName-collections');
     let Collection;
     let collections = {};
 
@@ -79,7 +83,7 @@ this packages exports **ExternalMongoDb** class (server side) which has 2 method
             return Collections.find({});
         },
         collection() {
-            return Collection.find({});
+            return Collection.find({}, { limit: 10 });
         },
         collectionLoaded() {
             return Session.get('collectionLoaded');
